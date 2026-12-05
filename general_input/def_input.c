@@ -44,10 +44,8 @@ int main (int argc, char **argv) {
 		edges[i].second = v;
 		red_nodes[2 * i +1] = v;
 	}	
+	
 
-	// printf("checkpoint1\n");
-	
-	
 	qsort(red_nodes, 2*E, sizeof(int), comp_int);
 
 	int i = 0;
@@ -59,6 +57,8 @@ int main (int argc, char **argv) {
 		}
 	}
 
+	
+
 	// debug for remapping
 	/*
 	for (int i = 0; i < N; ++i) {
@@ -67,12 +67,41 @@ int main (int argc, char **argv) {
 	*/
 
 	// since here remapping works correctly, all nodes found
-
-	qsort(edges, E, sizeof(edge), comp_edges);	// asc order according to comp_edges(): below
-
+	
 	CSR csr;
 	CSR_init(&csr, N, E);
 
+	qsort(edges, E, sizeof(edge), comp_edges);	// asc order according to comp_edges(): below
+
+
+	for (int i = 0; i < E; ++i) {
+		printf("%d -> %d\n", edges[i].first, edges[i].second);
+	}
+
+
+	int j = 0;
+	csr.rows[0] = 0;
+
+	for (int i = 0; i < N; ++i) { 
+
+		while ( edges[j].first == map[i] ) {
+			csr.cols[j] = ( (int)( bsearch( &(edges[i].second), map, N, sizeof(int), comp_int ) - map[0] ) ) / sizeof(int);
+			++j;
+		}
+
+		csr.rows[i] = j;
+	}
+
+
+	printf("rows:\n");
+	for (int i = 0; i <= N; ++i) {
+		printf("[%d]", csr.rows[i]);
+	}
+
+	printf("\n\ncols:\n");
+	for (int i = 0; i < E; ++i) {
+		printf("[%d]", csr.cols[i]);
+	}
 		
 
 	/*
@@ -124,7 +153,7 @@ int comp_edges (const void *a, const void *b) {
 	const edge *A = a;
 	const edge *B = b;
 
-	int diff = A->first > B->first;
+	int diff = A->first - B->first;
 
 	if (diff !=  0) {
 		return diff;
