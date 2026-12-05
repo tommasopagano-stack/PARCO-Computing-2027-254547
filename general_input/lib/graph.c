@@ -23,12 +23,7 @@ void get_N_and_E(FILE* f, int *N, int* E) {
 }
 
 // f: file where to fetch the edges from; E: edge count; edge* edges: array where to save edges
-void get_edge_list (FILE *f, int E, edge* edges) {
-	
-	for (int i = 0; i < E; ++i) {
-		fscanf(f, "%d\t%d\n", &(edges[i].first), &(edges[i].second) );
-	}
-}
+// void get_edge_list (FILE *f, int E, edge* edges) {}
 
 
 void CSR_init (CSR *csr, int Nodes, int Edges) {

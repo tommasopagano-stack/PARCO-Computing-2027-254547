@@ -17,7 +17,7 @@ typedef struct CSR {
 void CSR_init (CSR* csr, int Nodes, int Egdes);
 
 void get_N_and_E(FILE* f, int *N, int *E);
-void get_edge_list (FILE *f, int E, edge* edges);
+// void get_edge_list (FILE *f, int E, edge* edges);
 
 #endif
 

@@ -1,10 +1,12 @@
 #include<stdio.h>	// files, input and outputs
-#include<stdlib.h>	// malloc, qsort
+#include<stdlib.h>	// malloc, qsort, bsearch
 
 #include<string.h>
 #include "lib/graph.h"
 
-int compare (const void *a, const void *b);
+
+int comp_int (const void *a, const void *b);
+int comp_edges (const void *a, const void *b);
 
 int main (int argc, char **argv) {	
 
@@ -23,47 +25,55 @@ int main (int argc, char **argv) {
 	get_N_and_E(f, &N, &E);	
 	// now the file pointer points exactly to the beginning of the edge list
 	
-	printf("Nodes: %d\nEdges: %d\n", N, E);
+	printf("Nodes: %d\nEdges: %d\n", N, E);		// debug
 
 	// making an array of edges
 	edge *edges = (edge*)malloc(sizeof(edge) * E);
+
+	int *red_nodes = (int*)malloc(sizeof(int) * 2*E);	// redundant nodes
+	int *map = (int*)malloc(sizeof(int) *N);
+
+	int u, v;
+
+	for (int i = 0; i < E; ++i) {
+		fscanf(f, "%d\t%d\n", &u, &v);
+
+		edges[i].first = u;
+		red_nodes[2 * i] = u;
+
+		edges[i].second = v;
+		red_nodes[2 * i +1] = v;
+	}	
+
+	// printf("checkpoint1\n");
 	
-	get_edge_list(f, E, edges);
-
-	for (int i = 0; i < 10; ++i) {
-		printf("%d\t%d\n", edges[i].first, edges[i].second);
-	}
 	
+	qsort(red_nodes, 2*E, sizeof(int), comp_int);
 
-	qsort(edges, E, sizeof(edge), compare);	// asc order according to compare(): below
+	int i = 0;
+	for (int j = 0; j < N; ++j) {
+		map[j] = red_nodes[i];
 
-	printf("\nbeautifully *sorted*:\n");	
-	for (int i = 0; i < 10; ++i) {
-		printf("%d\t%d\n", edges[i].first, edges[i].second);
+		while ( i < 2*E && red_nodes[i] == map[j] ) { 
+			++i; 
+		}
 	}
 
+	// debug for remapping
+	/*
+	for (int i = 0; i < N; ++i) {
+		printf("%d -> %d\n", map[i], i);
+	}
+	*/
+
+	// since here remapping works correctly, all nodes found
+
+	qsort(edges, E, sizeof(edge), comp_edges);	// asc order according to comp_edges(): below
 
 	CSR csr;
 	CSR_init(&csr, N, E);
 
-	/*
-	int j = 0;	// current position in the edge array
-	for (int i = 0; i < N; ++i) {	// current row pointer in the matrix
-
-		int curr_node = edges[j].first;
-		csr.index[i] = j;
-		csr.values[i] = curr_node;
-
-		while (edges[j].first == curr_node) {
-			
-			csr.edges[j] = edges[j];
-
-			if ( edges[j] < curr_node ) {
-				bsearch(edges[j], csr.values, i, sizeof(int), compare);
-			}
-		}
-	}
-	*/
+		
 
 	/*
 	a lot is going on in this for, let's break it down:
@@ -106,7 +116,11 @@ int main (int argc, char **argv) {
 }
 
 
-int compare (const void *a, const void *b) {
+int comp_int (const void *A, const void *B) {
+	return ( *(int *)A - *(int *)B );
+}
+
+int comp_edges (const void *a, const void *b) {
 	const edge *A = a;
 	const edge *B = b;
 
