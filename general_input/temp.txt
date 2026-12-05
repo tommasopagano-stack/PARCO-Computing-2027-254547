@@ -1,0 +1,14 @@
+# Directed graph (each unordered pair of nodes is saved once): CA-AstroPh.txt 
+# Collaboration network of Arxiv Astro Physics category (there is an edge if authors coauthored at least one paper)
+# Nodes: 1 Edges: 10
+# FromNodeId	ToNodeId
+84424	5089
+84424	20113
+84424	6058
+84424	6229
+84424	19325
+84424	10639
+84424	276
+84424	16442
+84424	19834
+84424	1662

@@ -2,26 +2,9 @@
 #include<stdlib.h>	// malloc, qsort
 
 #include<string.h>
-
-
-typedef struct edge {
-	unsigned int first;
-	unsigned int second;	
-} edge;
-
-typedef struct CSR {
-	int *index;	// row pointer:		edge from here
-	int *edges;	// column pointer	edge to here
-	int *values;	// value within the cell[row][col], by default true
-} CSR;
-
-void CSR_init (int Nodes, int Egdes);
-
-void get_N_and_E(FILE* f, int *N, int *E);
-void get_edge_list (FILE *f, int E, edge* edges);
+#include "lib/graph.h"
 
 int compare (const void *a, const void *b);
-
 
 int main (int argc, char **argv) {	
 
@@ -37,7 +20,7 @@ int main (int argc, char **argv) {
 		return 1;
 	}
 
-	get_N_and_E(f, &N, &E);			// all functions bodies are below
+	get_N_and_E(f, &N, &E);	
 	// now the file pointer points exactly to the beginning of the edge list
 	
 	printf("Nodes: %d\nEdges: %d\n", N, E);
@@ -52,9 +35,6 @@ int main (int argc, char **argv) {
 	}
 	
 
-	// is it possible to make the CSR directly from here?
-	// yes if we build 
-
 	qsort(edges, E, sizeof(edge), compare);	// asc order according to compare(): below
 
 	printf("\nbeautifully *sorted*:\n");	
@@ -66,6 +46,7 @@ int main (int argc, char **argv) {
 	CSR csr;
 	CSR_init(&csr, N, E);
 
+	/*
 	int j = 0;	// current position in the edge array
 	for (int i = 0; i < N; ++i) {	// current row pointer in the matrix
 
@@ -82,6 +63,7 @@ int main (int argc, char **argv) {
 			}
 		}
 	}
+	*/
 
 	/*
 	a lot is going on in this for, let's break it down:
@@ -119,114 +101,8 @@ int main (int argc, char **argv) {
 			-> although to search in an array it requires to know its length
 			-> fortunately we know that at any moment we've seen exactly i nodes
 	*/
-	
-
-	return 0;
-	
-	/*
-	char* buff = (char *)malloc(sizeof(char) * 128);
-
-	// input elaboration
-	bool **M = (bool**)malloc(sizeof(bool*) * N);	// actual adj matrix
-
-	for (int i = 0; i < N; ++i) {			// init M in heap
-		M[i] = (bool*)malloc(sizeof(bool) * N);
-	}
-
-	
-	int src, dst;
-	for (int i = 0; i < E; ++i) {			// silly input for M, just crossing adjs
 		
-		if (fgets(buff, 64, f) == NULL) {
-			perror("Error in reading input.txt\n");
-		}
-		else {
-			src = atoi(strtok(buff, " \0"));
-			dst = atoi(strtok(NULL, " \0"));
-			M[src][dst] = true;
-		}
-	}
-
-	// conversion to CSR
-
-	int *CSR_index = (int*)malloc(sizeof(int) * N);
-	int *CSR_els = (int*)malloc(sizeof(int) * E);
-
-	int count = 0;
-	for (int i = 0; i < N; ++i) {
-		CSR_index[i] = count;
-
-		for (int j = 0; j < N; ++j) {
-			if(M[i][j]) {
-				CSR_els[count++] = j;
-			}
-		}
-	}
-
-	// print to stdout
-
-	printf("\nMatrix:\n");
-	for (int i = 0; i < N; ++i) {	
-		for (int j = 0; j < N; ++j) {
-			if (M[i][j]) {
-				printf("[%c]", 'x');
-			}
-			else {
-				printf("[%c]", 'o');
-
-			}
-		}
-
-		printf("\n");
-	}
-
-	printf("\nCSR:\n");
-	printf("index:\t\t");
-	for (int i = 0; i < N; ++i) {
-		printf("[%d]", CSR_index[i]);
-	}
-
-	printf("\nelements:\t");
-	for (int i = 0; i < E; ++i) {
-		printf("[%d]", CSR_els[i]);
-	}
-
-	printf("\n");
-
-	*/
-	
 	return 0;
-}
-
-
-void get_N_and_E(FILE* f, int *N, int* E) {
-
-	char* buff = (char *)malloc(sizeof(char) * 128);
-
-	// each input file has the same pattern: two disclaimers anticipated by # ~> not useful, discarded
-	fgets(buff, 128, f);
-	// printf("%s", buff);
-	
-	fgets(buff, 128, f);
-	// printf("%s", buff);
-	
-	// one line is exactly: # Nodes: N Edges: E ~> our focus
-	fscanf(f, "# Nodes: %d Edges: %d\n", N, E);	// this last \n is fundamental to make the fpointer move to the following line
-
-	// and finally: # FromNodeId    ToNodeId ~> also to be descarded
-	fgets(buff, 128, f);
-	// printf("%s", buff);
-
-
-	free(buff);
-}
-
-// f: file where to fetch the edges from; E: edge count; edge* edges: array where to save edges
-void get_edge_list (FILE *f, int E, edge* edges) {
-	
-	for (int i = 0; i < E; ++i) {
-		fscanf(f, "%d\t%d\n", &(edges[i].first), &(edges[i].second) );
-	}
 }
 
 
@@ -234,7 +110,7 @@ int compare (const void *a, const void *b) {
 	const edge *A = a;
 	const edge *B = b;
 
-	int diff = A->first > B->first
+	int diff = A->first > B->first;
 
 	if (diff !=  0) {
 		return diff;
@@ -242,12 +118,5 @@ int compare (const void *a, const void *b) {
 	else {
 		return (A->second - B->second);
 	}
-}
-
-
-void CSR_init (CSR *M, int Nodes, int Egdes) {
-	M->index = (int*)malloc(sizeof(int) * Nodes);
-	M->edges = (int*)malloc(sizeof(int) * Edges);
-	M->values = (int*)malloc(sizeof(int) * Edges);
 }
 
