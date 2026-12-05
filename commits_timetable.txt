@@ -1,0 +1,72 @@
+1) reading nodes (N) and edges (N) numbers from the files: they have all the same
+structure (at least the 5 proposed by the deliverable assignment, except facebook):
+	-> get_N_and_E();
+
+	note: it's important to explain how file pointer it's handled
+
+2) reading edges from the file and stroing them in an array of struct edges, (i
+though that making it an array of ulls could be a good idea but sorting can
+still be done with structs plus it's more readable):
+	-> struct edge; edges;
+	-> get_edge_list();
+
+3) I want now to put myself in the frame of making the CSR: edge just sorting or
+	sorting + edge renaming?
+
+	-> int compare(void *A, void *B);
+	-> qsort(edges, sizeof(edge), E, compare);
+
+4) I'd like to make the CSR, is it possible to pass from an ordered list of
+adjacencies to the final CSR?
+
+I'm asking because:
+	-> nodes may have ids that are not necessarily sequential
+		~> CSR requires remapping
+
+	-> not every node is guaranteed to have an outer degree > 1
+		~> it's not guaranteed that every node is present as the first
+		element in at least one edge
+			~> I cannot initialize matrix rows a priori
+
+			~> but this concerns only the index vector, which
+			moreover can be modified much more cheaply than reallocing multiple per node
+			adjacency lists each time a new edge is found
+
+
+*STRATEGY*
+
+1) sort the whole array
+2) for each edge starting with the same node
+	1) the first time encountering a new starting node:
+		insert that node in the value array of the CSR (3rd array), the index will
+		be the matrix row & new index of that node
+	2) keep adding every .second node of all these adjacencies as adjacent
+	elements in the column value of the CSR (2nd array)
+
+(problem) how to keep track of nodes with outer degree 0?
+
+note: the idea is that the row array (1st array) has duplicate values for
+elements whose row is empty, which correspondes exactly to the outer degree of a
+node being zero
+
+this means that the index array could firstly be made using only rows whose
+outer degree is >0 ~> every node that appears as first in any edge
+
+HARD / NO IDEA: then via a realloc and keeping track of which nodes i have never seen inserting
+missing rows
+
+	-> how to?
+	ideally for every "first node" check if in its adjacency list it's named
+	referenced a node which value (not row index) is lower, check if it's
+	inserted in the value array:
+		-> if it does keep on
+		-> if it does not then it has outer degree 0 and add it to the
+		array of nodes not insert afterwards having an empty row
+
+	then realloc the row array (1st) to its original size + size of the
+	array having an empty row
+
+	then insert each of those nodes afterwards the node having immediate
+	smaller value in the value array and copy it's index in this array
+
+ 
