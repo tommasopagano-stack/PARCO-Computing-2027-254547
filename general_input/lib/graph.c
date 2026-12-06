@@ -27,7 +27,7 @@ void get_N_and_E(FILE* f, int *N, int* E) {
 
 
 void CSR_init (CSR *csr, int Nodes, int Edges) {
-	csr->rows = (int*)malloc(sizeof(int) * Nodes);
+	csr->rows = (int*)malloc(sizeof(int) * (Nodes +1));
 	csr->cols = (int*)malloc(sizeof(int) * Edges);
 }
 

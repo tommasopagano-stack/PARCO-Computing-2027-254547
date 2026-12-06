@@ -73,36 +73,52 @@ int main (int argc, char **argv) {
 
 	qsort(edges, E, sizeof(edge), comp_edges);	// asc order according to comp_edges(): below
 
-
+	// debug for edges order: CSR
+	/*
 	for (int i = 0; i < E; ++i) {
 		printf("%d -> %d\n", edges[i].first, edges[i].second);
 	}
+	*/
 
+	// it doesn't work but the idea it's this
 
-	int j = 0;
 	csr.rows[0] = 0;
+	int *pos;	// work pointer that stores the index of a node when searched for in map:
+			// csr.cols[j] = map^(-1)[ edges[i].second ];
 
+	int j = 0;	// index traversing edges
 	for (int i = 0; i < N; ++i) { 
 
 		while ( edges[j].first == map[i] ) {
-			csr.cols[j] = ( (int)( bsearch( &(edges[i].second), map, N, sizeof(int), comp_int ) - map[0] ) ) / sizeof(int);
+		
+			// it's guaranteed that we find it
+			pos = bsearch( &(edges[j].second), map, N, sizeof(int), comp_int );
+			// printf("node %d, edge %d: %d\n", i, j, *pos);	// debug
+
+			csr.cols[j] = (int)(pos - map);	// the scaling factor is handled automatically by the compiler based on the pointer type
+			// *pos = map[i] <~> pos = map + i * sizeof(int) <~> i = (pos - map) / sizeof(int)
+
 			++j;
 		}
 
-		csr.rows[i] = j;
+		csr.rows[i +1] = j;
 	}
 
-
+	// final CSR debug
+	
+	printf("\nCSR:\n");
 	printf("rows:\n");
 	for (int i = 0; i <= N; ++i) {
 		printf("[%d]", csr.rows[i]);
 	}
 
-	printf("\n\ncols:\n");
+	printf("\ncols:\n");
 	for (int i = 0; i < E; ++i) {
 		printf("[%d]", csr.cols[i]);
 	}
-		
+
+	printf("\n");
+	
 
 	/*
 	a lot is going on in this for, let's break it down:
