@@ -58,20 +58,10 @@ int main (int argc, char **argv) {
 	}
 
 	
-
-	// debug for remapping
-	/*
-	for (int i = 0; i < N; ++i) {
-		printf("%d -> %d\n", map[i], i);
-	}
-	*/
-
-	// since here remapping works correctly, all nodes found
-	
 	CSR csr;
-	CSR_init(&csr, N, E);
+	CSR_init(&csr, N, E, N, N);	// this new parameters are not that comfortable
 
-	qsort(edges, E, sizeof(edge), comp_edges);	// asc order according to comp_edges(): below
+	qsort(edges, E, sizeof(edge), comp_edges);
 
 	// debug for edges order: CSR
 	/*
@@ -115,6 +105,28 @@ int main (int argc, char **argv) {
 	printf("\ncols:\n");
 	for (int i = 0; i < E; ++i) {
 		printf("[%d]", csr.cols[i]);
+	}
+
+	printf("\n");
+
+	CSR *T;
+
+	T = CSR_Tpose(&csr);
+
+
+	printf("\nTransposed:\n");
+	printf("index length: %d\n", T->rowN);
+	printf("cols length: %d\n", T->index[T->rowN]);
+
+	for (int i = 0; i <= T->rowN; ++i) {
+		printf("[%d]", T->index[i]);
+	}
+
+	printf("\ncols:\n");
+	printf("T->index[T->rowN] = %d\n", T->index[T->rowN]);
+
+	for (int i = 0; i < T->index[T->rowN]; ++i) {
+		printf("[%d]", T->cols[i]);
 	}
 
 	printf("\n");

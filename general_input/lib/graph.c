@@ -26,8 +26,77 @@ void get_N_and_E(FILE* f, int *N, int* E) {
 // void get_edge_list (FILE *f, int E, edge* edges) {}
 
 
-void CSR_init (CSR *csr, int Nodes, int Edges) {
+void CSR_init (CSR *csr, int Nodes, int Edges, int rowN, int colN) {
+
+	csr->rowN = rowN;
+	csr->colN = colN;
+
 	csr->index = (int*)malloc(sizeof(int) * (Nodes +1));
 	csr->cols = (int*)malloc(sizeof(int) * Edges);
 }
 
+// A: source, returned dest
+// (already remapped being a CSR)
+CSR* CSR_Tpose (CSR *A) {
+	int R = A->rowN;
+	int C = A->colN;
+
+	printf("A->index[R] = %d\n", A->index[R]);
+
+	CSR* B = (CSR*)malloc(sizeof(CSR));
+
+	B->rowN = C;
+	B->colN = R;
+
+	B->index = (int*)malloc(sizeof(int) * (C +1));
+	B->cols = (int*)malloc(sizeof(int) * A->index[R]);
+
+
+	int compare(const void* a, const void* b) { return ( *(int*)a - *(int*)b ); }
+
+	int count = 0;
+	B->index[0] = 0;
+
+	int *start = 0;
+	int dim = 0;
+			
+	for (int i = 0; i < C; ++i) {	// for each destination node (here using indices is fundamental)
+
+		// fill its adjacency list with every starting node that has it in its adjacency list
+		for (int j = 0; j < R; ++j) {
+			
+			start = A->cols + A->index[j];	
+			dim = A->index[j +1] - A->index[j];
+
+			if ( dim > 0 &&  bsearch(&i, start , dim, sizeof(int), compare) != NULL ) {
+				B->cols[count] = j;
+				++count;
+			}
+		}
+
+		B->index[i +1] = count;
+	}
+
+	return B;
+}
+
+/*
+// A: scr1, B: src2, C: dest
+void SPGEMM(CSR *A, CSR *B, CSR *C) {
+	
+	if (A->rowN != B->colN) {
+		perror("Not left conformable\n");
+		return;
+	}
+
+	// B's transposition
+
+	int count = 0;
+	C.index[0] = 0;	
+
+	// it seems too hard to make it general:
+	// i have to know both row and column numbers of both
+	// i have to transpose B where B is a CSR not a comfortable matrix
+	// i 
+}
+*/
