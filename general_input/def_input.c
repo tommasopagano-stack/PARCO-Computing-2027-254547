@@ -82,7 +82,7 @@ int main (int argc, char **argv) {
 
 	// it doesn't work but the idea it's this
 
-	csr.rows[0] = 0;
+	csr.index[0] = 0;
 	int *pos;	// work pointer that stores the index of a node when searched for in map:
 			// csr.cols[j] = map^(-1)[ edges[i].second ];
 
@@ -101,15 +101,15 @@ int main (int argc, char **argv) {
 			++j;
 		}
 
-		csr.rows[i +1] = j;
+		csr.index[i +1] = j;
 	}
 
 	// final CSR debug
 	
 	printf("\nCSR:\n");
-	printf("rows:\n");
+	printf("index:\n");
 	for (int i = 0; i <= N; ++i) {
-		printf("[%d]", csr.rows[i]);
+		printf("[%d]", csr.index[i]);
 	}
 
 	printf("\ncols:\n");
@@ -118,44 +118,7 @@ int main (int argc, char **argv) {
 	}
 
 	printf("\n");
-	
 
-	/*
-	a lot is going on in this for, let's break it down:
-	-> j is a counter pointing at the current cell in the edges vector
-	-> i is also a counter keeping track of how many nodes apper as the first elements of any chuck of edges
-		~> it will become our row counter
-		~> keeps track of all the nodes that have outer degree > 0 or equivalently non zero rows
-	
-	-> the whole for searches for each chuck of edges all starting with the same node 
-		(all involving that node since the edges array is sorted)
-	
-		-> this means that for each node i want to write down the folloing things
-		I) its index / row number: i
-		II) its label: csr.values[i] = curr_node;
-		III) at which index does its adjacency list start from: j
-
-	-> this loop wuold have been much easier if nodes didn't have a label, because that way it wuold have been
-		immediate to spot which node had an empty row.
-		although this way it's needed to remap each node to a row number (i) from 0 o N-1 to know which
-		node has an empty row.
-
-	-> to do so it's necessary to look for nodes that appear only as second elements of edges.
-		but by the way this involves searching for each second element's label in the list of currently 
-		found ones to evaluate which node it's missing
-
-		our sorted edges array helps us here since we know for sure that if we have processed a node which
-		label is n, and we want to know if a node which label is m (<n) was already seen, we could just 
-		look for labels before n, without having to search through the whole edges array every time
-
-		although this seach can cost us up to Elog(N)
-
-		-> bsearch is a very fitting function here since it's already included in stdlib.h and requires a
-	       	compare function that we have already implemented for qsort
-
-			-> although to search in an array it requires to know its length
-			-> fortunately we know that at any moment we've seen exactly i nodes
-	*/
 		
 	return 0;
 }

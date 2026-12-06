@@ -10,7 +10,7 @@ typedef struct edge {
 } edge;
 
 typedef struct CSR {
-	int *rows;	// row pointer:		edge from here
+	int *index;	// row pointer:		edge from here
 	int *cols;	// column pointer	edge to here
 } CSR;
 

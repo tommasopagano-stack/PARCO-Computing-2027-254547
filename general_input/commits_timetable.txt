@@ -17,56 +17,40 @@ still be done with structs plus it's more readable):
 	-> qsort(edges, sizeof(edge), E, compare);
 
 4) I'd like to make the CSR, is it possible to pass from an ordered list of
-adjacencies to the final CSR?
+adjacencies to the final CSR is nodes have arbitray labels?
+	~> NO
 
-I'm asking because:
-	-> nodes may have ids that are not necessarily sequential
-		~> CSR requires remapping
+	Why?
+	~> because having sequential nodes allows you to immediately detect a
+	skip in indices when checking the sorted edges list, if some index is
+	missing as the first element of any edge then it means that it's row is
+	empty but not that it doesn't exist.
 
-	-> not every node is guaranteed to have an outer degree > 1
-		~> it's not guaranteed that every node is present as the first
-		element in at least one edge
-			~> I cannot initialize matrix rows a priori
+	~> If instead nodes have arbitrary labels it's not trivial knowing which
+	labels are missing, because the whole label set is unknown
 
-			~> but this concerns only the index vector, which
-			moreover can be modified much more cheaply than reallocing multiple per node
-			adjacency lists each time a new edge is found
+Then how to preceed?
+I) Remapping:
+	~> Searching all edges: both first and second term for nodes (labels)
+		~> If a node has both outer and inner degree 0 it wuoldn't
+		appear anywhere but since it's not connected to any of the nodes it's not
+		relevant for our case ~> we may don't care
 
+	~> Indexing labels with sequential (/ Incremental) indices such to be
+		able to tell which node has outer degree 0 (again emtpy row) in the edge list
 
-*STRATEGY*
+II) CSR on sorted remapped nodes:
+	~> Now it's easy, we now every node label and we have indexed them all
+		to be most suitable to our needs
 
-1) sort the whole array
-2) for each edge starting with the same node
-	1) the first time encountering a new starting node:
-		insert that node in the value array of the CSR (3rd array), the index will
-		be the matrix row & new index of that node
-	2) keep adding every .second node of all these adjacencies as adjacent
-	elements in the column value of the CSR (2nd array)
+		- We have an ordered list map that maps every index to its previous label 
+		- We have the edge list ordered by first element and tiebreaked
+		  by the second
 
-(problem) how to keep track of nodes with outer degree 0?
-
-note: the idea is that the row array (1st array) has duplicate values for
-elements whose row is empty, which correspondes exactly to the outer degree of a
-node being zero
-
-this means that the index array could firstly be made using only rows whose
-outer degree is >0 ~> every node that appears as first in any edge
-
-HARD / NO IDEA: then via a realloc and keeping track of which nodes i have never seen inserting
-missing rows
-
-	-> how to?
-	ideally for every "first node" check if in its adjacency list it's named
-	referenced a node which value (not row index) is lower, check if it's
-	inserted in the value array:
-		-> if it does keep on
-		-> if it does not then it has outer degree 0 and add it to the
-		array of nodes not insert afterwards having an empty row
-
-	then realloc the row array (1st) to its original size + size of the
-	array having an empty row
-
-	then insert each of those nodes afterwards the node having immediate
-	smaller value in the value array and copy it's index in this array
-
- 
+	-> For every node index (incremental order):
+		~> add its position in the index array of the CSR 
+			(the index array of the CSR indiceses at which position does the column indices start in
+			the cols array, not to be confused with the index we gave each node)
+		-> search keep traversing linearly the edge list while edges
+		keep having the corresponding label as their first node;
+		add the second node's index as a column of the CSR
