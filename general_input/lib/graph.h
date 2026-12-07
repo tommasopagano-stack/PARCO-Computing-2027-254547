@@ -4,6 +4,8 @@
 #include<stdio.h>	// files, input and outputs
 #include<stdlib.h>	// malloc, qsort
 
+#include<string.h>	// memcpy
+
 typedef struct edge {
 	unsigned int first;
 	unsigned int second;
@@ -24,12 +26,13 @@ typedef struct CSR {
 void CSR_init (CSR *csr, int Nodes, int Edges);
 
 void get_N_and_E(FILE* f, int *N, int *E);
-// void get_edge_list (FILE *f, int E, edge* edges);
 
 // A: source, returned dest
-// CSR* CSR_Tpose (CSR *A);
+CSR* TsqCSR (CSR *A);
 
 int* SpMV(CSR *A, int *v);
+
+void printCSR(CSR *A);
 
 // A: scr1, B: src2, C: dest
 // SPGEMM(CSR *A, CSR *B, CSR *C);
