@@ -10,22 +10,29 @@ typedef struct edge {
 } edge;
 
 typedef struct CSR {
-	int rowN;	// (index size) -1
-	int colN;	// very hard to figure out otherwise
+
+	// these two make more sense than R and C but may still be redundant
+		// even though being just two integers more they should not be influent
+	int R;
+	int nnz;
+
 	int *index;	// row pointer:		edge from here
 	int *cols;	// column pointer	edge to here
+	int *values;	// holding the values
 } CSR;
 
-void CSR_init (CSR *csr, int Nodes, int Edges, int rowN, int colN);
+void CSR_init (CSR *csr, int Nodes, int Edges);
 
 void get_N_and_E(FILE* f, int *N, int *E);
 // void get_edge_list (FILE *f, int E, edge* edges);
 
 // A: source, returned dest
-CSR* CSR_Tpose (CSR *A);
+// CSR* CSR_Tpose (CSR *A);
+
+int* SpMV(CSR *A, int *v);
 
 // A: scr1, B: src2, C: dest
-void SPGEMM(CSR *A, CSR *B, CSR *C);
+// SPGEMM(CSR *A, CSR *B, CSR *C);
 
 #endif
 

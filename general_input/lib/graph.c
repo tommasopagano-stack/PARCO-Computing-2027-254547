@@ -1,5 +1,6 @@
 #include "graph.h"
 
+/*
 void get_N_and_E(FILE* f, int *N, int* E) {
 
 	char* buff = (char *)malloc(sizeof(char) * 128);
@@ -21,20 +22,51 @@ void get_N_and_E(FILE* f, int *N, int* E) {
 
 	free(buff);
 }
+*/
 
 // f: file where to fetch the edges from; E: edge count; edge* edges: array where to save edges
 // void get_edge_list (FILE *f, int E, edge* edges) {}
 
 
-void CSR_init (CSR *csr, int Nodes, int Edges, int rowN, int colN) {
+void CSR_init (CSR *csr, int Nodes, int Edges /*, int rowN, int colN*/) {
 
-	csr->rowN = rowN;
-	csr->colN = colN;
+	// csr->rowN = rowN;
+	// csr->colN = colN;
+	
+	csr->R = Nodes;
+	csr->nnz = Edges;
 
 	csr->index = (int*)malloc(sizeof(int) * (Nodes +1));
 	csr->cols = (int*)malloc(sizeof(int) * Edges);
+	csr->values = (int*)malloc(sizeof(int) * Edges);
+
 }
 
+int* SpMV(CSR *A, int *v) {
+	
+	int start, end;
+	int sum;
+
+	int *y = (int*)malloc(sizeof(int) * A->R );
+	
+	for (int i = 0; i < A->R; ++i) {
+		
+		sum = 0;
+		start = A->index[i];
+		end = A->index[i +1];
+
+		for (int j = start; j < end; ++j) {
+			sum += A->values[j] * v[A->cols[j]];
+		}
+
+		y[i] = sum;
+	}
+
+	return y;
+
+}
+
+/*
 // A: source, returned dest
 // (already remapped being a CSR)
 CSR* CSR_Tpose (CSR *A) {
@@ -52,34 +84,25 @@ CSR* CSR_Tpose (CSR *A) {
 	B->cols = (int*)malloc(sizeof(int) * A->index[R]);
 
 
-	int compare(const void* a, const void* b) { return ( *(int*)a - *(int*)b ); }
-
-	int count = 0;
 	B->index[0] = 0;
+	
+	int nnz = A->index[R];	// size of A->cols: number of non zeroes
 
-	int *start = 0;
-	int dim = 0;
-			
-	for (int i = 0; i < C; ++i) {	// for each destination node (here using indices is fundamental)
-
-		// fill its adjacency list with every starting node that has it in its adjacency list
-		for (int j = 0; j < R; ++j) {
-			
-			start = A->cols + A->index[j];	
-			dim = A->index[j +1] - A->index[j];
-
-			if ( dim > 0 &&  bsearch(&i, start , dim, sizeof(int), compare) != NULL ) {
-				B->cols[count] = j;
-				++count;
-			}
-		}
-
-		B->index[i +1] = count;
+	// each landing node appears exactly once in A->cols for each time a starting node lands on it
+	for (int i = 0; i < nnz; ++i) {	
+		B->index[A->cols[i]]++;
 	}
+
+	// now prefix-sum
+	for (int i = 1; i < nnz; ++i) {
+		B-index[i] += B->index[i -1];
+	}
+
+	
 
 	return B;
 }
-
+*/
 /*
 // A: scr1, B: src2, C: dest
 void SPGEMM(CSR *A, CSR *B, CSR *C) {
