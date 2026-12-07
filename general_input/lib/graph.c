@@ -29,9 +29,6 @@ void get_N_and_E(FILE* f, int *N, int* E) {
 
 
 void CSR_init (CSR *csr, int Nodes, int Edges /*, int rowN, int colN*/) {
-
-	// csr->rowN = rowN;
-	// csr->colN = colN;
 	
 	csr->R = Nodes;
 	csr->nnz = Edges;
