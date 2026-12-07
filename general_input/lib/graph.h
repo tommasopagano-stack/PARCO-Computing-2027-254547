@@ -34,8 +34,9 @@ int* SpMV(CSR *A, int *v);
 
 void printCSR(CSR *A);
 
-// A: scr1, B: src2, C: dest
-// SPGEMM(CSR *A, CSR *B, CSR *C);
+// A, B: soruce 1 and 2, returning ans
+// they are taken as they are, transposition is performed inside automatically
+CSR* SPGEMM(CSR *A, CSR *B);
 
 #endif
 

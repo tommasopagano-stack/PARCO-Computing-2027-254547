@@ -125,6 +125,7 @@ CSR* TsqCSR (CSR *A) {	// A: source
 
 
 void printCSR(CSR *A) {
+
 	printf("index:\n");
 	for (int i = 0; i <= A->R; ++i) {
 		printf("[%d]", A->index[i]);
@@ -143,23 +144,81 @@ void printCSR(CSR *A) {
 	printf("\n");
 }
 
-/*
-// A: scr1, B: src2, C: dest
-void SPGEMM(CSR *A, CSR *B, CSR *C) {
-	
-	if (A->rowN != B->colN) {
-		perror("Not left conformable\n");
-		return;
+
+// A, B: soruce 1 and 2, returning ans
+// assuming squared
+// they are taken as they are, transposition is performed inside automatically
+CSR* SPGEMM(CSR *A, CSR *B) {
+
+	// assuming squared
+	if (A->R != B->R) {
+		perror("Err multiplying squared matrices of different sizes\n");
+		return NULL;
 	}
 
-	// B's transposition
+	CSR *BT = (CSR*)malloc(sizeof(CSR));
+	BT = TsqCSR(B);
 
-	int count = 0;
-	C.index[0] = 0;	
+	CSR *C = (CSR*)malloc(sizeof(CSR));
+	
+	C->R = A->R;
+	C->index = (int*)malloc(sizeof(int) * (A->R +1));
+	// how long should C->cols and C->values be?
+	// nnz will only be discovered when multiplying 
 
-	// it seems too hard to make it general:
-	// i have to know both row and column numbers of both
-	// i have to transpose B where B is a CSR not a comfortable matrix
-	// i 
+	// for now i'll just ask realloc for A->R ^2 cells and then i'll shrink
+	C->cols = (int*)malloc(sizeof(int) * A->R * A->R);	
+	C->values = (int*)malloc(sizeof(int) * A->R * A->R);	
+	
+	int a, aend;
+	int b, bend;
+	int sum, nnz = 0;
+
+	C->index[0] = 0;
+	for (int i = 0; i < A->R; ++i) {	
+
+		for (int j = 0; j < BT->R; ++j) {
+		
+			a = A->index[i];
+			aend = A->index[i +1];
+
+			b = BT->index[j];
+			bend = BT->index[j +1];
+
+			sum = 0;
+
+			while (a < aend && b < bend) {
+				if (A->cols[a] < BT->cols[b]) {
+					++a;
+				}
+				else if (A->cols[a] > BT->cols[b]) {
+					++b;
+				}
+				else {
+					sum += A->values[a] * BT->values[b];
+					++a;
+					++b;
+				}
+			}
+
+			if (sum != 0) {
+
+				C->cols[nnz] = j;
+				C->values[nnz] = sum;
+
+				nnz++;
+			}
+
+			// printf("looping\n");
+		}
+		
+		C->index[i +1] = nnz;
+	}
+
+	C->cols = realloc(C->cols, sizeof(int) * nnz);
+
+	free(BT);
+
+	return C;
+	
 }
-*/
