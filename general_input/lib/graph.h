@@ -16,6 +16,7 @@ typedef struct CSR {
 	// these two make more sense than R and C but may still be redundant
 		// even though being just two integers more they should not be influent
 	int R;
+	int C;
 	int nnz;
 
 	int *index;	// row pointer:		edge from here
@@ -37,6 +38,8 @@ void printCSR(CSR *A);
 // A, B: soruce 1 and 2, returning ans
 // they are taken as they are, transposition is performed inside automatically
 CSR* SPGEMM(CSR *A, CSR *B);
+
+void free_CSR(CSR *A);
 
 #endif
 

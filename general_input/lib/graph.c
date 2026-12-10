@@ -23,9 +23,11 @@ void get_N_and_E(FILE* f, int *N, int* E) {
 	free(buff);
 }
 
+// Adj CSR will always be squared
 void CSR_init (CSR *csr, int Nodes, int Edges /*, int rowN, int colN*/) {
 	
 	csr->R = Nodes;
+	csr->C = Nodes;
 	csr->nnz = Edges;
 
 	csr->index = (int*)malloc(sizeof(int) * (Nodes +1));
@@ -58,7 +60,8 @@ int* SpMV(CSR *A, int *v) {
 
 }
 
-// assuming square matrix and dense indexing
+/*
+// Gustanvson's HALFPERM
 CSR* TsqCSR (CSR *A) {	// A: source
 	
 	CSR *T = (CSR*)malloc(sizeof(T));	// T: ans, A^T
@@ -122,7 +125,7 @@ CSR* TsqCSR (CSR *A) {	// A: source
 
 	return T;
 }
-
+*/
 
 void printCSR(CSR *A) {
 
@@ -145,80 +148,127 @@ void printCSR(CSR *A) {
 }
 
 
-// A, B: soruce 1 and 2, returning ans
-// assuming squared
-// they are taken as they are, transposition is performed inside automatically
-CSR* SPGEMM(CSR *A, CSR *B) {
-
-	// assuming squared
-	if (A->R != B->R) {
-		perror("Err multiplying squared matrices of different sizes\n");
-		return NULL;
-	}
-
-	CSR *BT = (CSR*)malloc(sizeof(CSR));
-	BT = TsqCSR(B);
-
+// Gustavson's SpGEMM
+// note: unfortunately natively this algorithm inserts col values in C as they're found row by row in B
+// this is why in the end it requires to sort the CSR using HALFPERM
+CSR* SPGEMM(CSR *A, CSR *B)  {
 	CSR *C = (CSR*)malloc(sizeof(CSR));
 	
 	C->R = A->R;
+	C->C = B->C;
 	C->index = (int*)malloc(sizeof(int) * (A->R +1));
-	// how long should C->cols and C->values be?
-	// nnz will only be discovered when multiplying 
 
-	// for now i'll just ask realloc for A->R ^2 cells and then i'll shrink
-	C->cols = (int*)malloc(sizeof(int) * A->R * A->R);	
-	C->values = (int*)malloc(sizeof(int) * A->R * A->R);	
-	
-	int a, aend;
-	int b, bend;
-	int sum, nnz = 0;
+	// how big to initialize C->cols?
+	// using Gustavsons' xb[] to calculate exactly C->nnz: ip
+			
+	// for every row of C xb will store the position of nz els
+	int *xb = (int*)malloc(sizeof(int) * B->C);	// int (instead of bool): recycle for later
 
-	C->index[0] = 0;
-	for (int i = 0; i < A->R; ++i) {	
-
-		for (int j = 0; j < BT->R; ++j) {
-		
-			a = A->index[i];
-			aend = A->index[i +1];
-
-			b = BT->index[j];
-			bend = BT->index[j +1];
-
-			sum = 0;
-
-			while (a < aend && b < bend) {
-				if (A->cols[a] < BT->cols[b]) {
-					++a;
-				}
-				else if (A->cols[a] > BT->cols[b]) {
-					++b;
-				}
-				else {
-					sum += A->values[a] * BT->values[b];
-					++a;
-					++b;
-				}
-			}
-
-			if (sum != 0) {
-
-				C->cols[nnz] = j;
-				C->values[nnz] = sum;
-
-				nnz++;
-			}
-
-			// printf("looping\n");
-		}
-		
-		C->index[i +1] = nnz;
+	// initializing it to 0 with calloc would have not sufficed, i starts at 0
+	for (int i = 0; i < B->C; ++i) {
+		xb[i] = -1;
 	}
 
-	C->cols = realloc(C->cols, sizeof(int) * nnz);
+	int ip = 0, v = 0, k = 0;
+	for (int i = 0; i < A->R; ++i) {	// for every row of A = every row of C
 
-	free(BT);
+		for (int vp = A->index[i]; vp < A->index[i +1]; ++vp) { // exec total: A->nnz
+			v = A->cols[vp];
+
+			for (int kp = B->index[v]; kp < B->index[v +1]; ++kp) {	// exec total A->nnz * B->R	
+				k = B->cols[kp];
+
+				if (xb[k] != i) { // using i instead of a true spares us to reset for every row
+					// C->cols[ip] = k;
+					++ip;			// it'll hold nnz
+					xb[k] = i;
+				}
+			}
+		}	
+
+		// C->index[i] = ip;	// we could already tell both how many nnz and where they are
+					// although we haven't even initialized C->cols so we just write down
+					// ip == C->nnz and all indices
+	}
+
+	C->cols = (int *)malloc(sizeof(int) *ip);	// precise memory allocation, this is terrific	
+	C->values = (int *)malloc(sizeof(int) *ip);
+	C->nnz = ip;
+
+	printf("\nC->nnz : %d\n", C->nnz);
+
+	// since here it works fine
+
+	// here unfortunately xb needs to be reset:
+	// some elements set in early rows of the previous loop could interfere with this new one
+
+	for (int i = 0; i < B->C; ++i) {	// just to be sure
+		xb[i] = -1;
+	}
+
+	// this allows for a batch update of whole rows of C
+	int *x = (int*)malloc(sizeof(int) * B->C);
+
+	int j;
+	ip = 0;
+
+	C->index[0] = 0;
+
+	for (int i = 0; i < A->R; ++i) {	// for every row of A
+
+		for (int jp = A->index[i]; jp < A->index[i +1]; ++jp) {	// search for the pos of nz els
+			j = A->cols[jp];
+
+			// if B has nz els in the corresp row mark it in xb
+			// and accumulate the result of the coumn in x
+			for (int kp = B->index[j]; kp < B->index[j +1]; ++kp) {	
+				k = B->cols[kp];
+
+				if (xb[k] != i) {
+					C->cols[ip] = k;
+					++ip;
+
+					xb[k] = i;
+					x[k] = A->values[jp] * B->values[kp];
+				}
+				else {
+					x[k] += A->values[jp] * B->values[kp];
+				}
+			}
+	
+		}
+
+		// once a whole row of C got calculated in x[], batch update it in C
+		for (int vp = C->index[i]; vp < ip; ++vp) {
+			v = C->cols[vp];
+			C->values[vp] = x[v];
+		}
+
+		C->index[i +1] = ip;
+
+	}
+
+	free(xb);
+	free(x);
 
 	return C;
-	
+
+}
+
+
+void free_CSR(CSR *A) {
+
+	if (A == NULL) {
+		return;
+	}
+
+	free(A->index);
+	free(A->cols);
+	free(A->values);
+
+	A->R = 0;
+	A->C = 0;
+	A->nnz = 0;
+
+	free(A);
 }
