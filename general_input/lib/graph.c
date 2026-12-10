@@ -62,7 +62,7 @@ int* SpMV(CSR *A, int *v) {
 
 /*
 // Gustanvson's HALFPERM
-CSR* TsqCSR (CSR *A) {	// A: source
+CSR* HALFPERM (CSR *A, int *p) {	// A: source
 	
 	CSR *T = (CSR*)malloc(sizeof(T));	// T: ans, A^T
 	T->nnz = A->nnz;
@@ -224,8 +224,9 @@ CSR* SPGEMM(CSR *A, CSR *B)  {
 			for (int kp = B->index[j]; kp < B->index[j +1]; ++kp) {	
 				k = B->cols[kp];
 
+				// this is the reason why this algo gives values in unsorted order
 				if (xb[k] != i) {
-					C->cols[ip] = k;
+					C->cols[ip] = k;	// nz are inserted in discover order
 					++ip;
 
 					xb[k] = i;
@@ -250,6 +251,8 @@ CSR* SPGEMM(CSR *A, CSR *B)  {
 
 	free(xb);
 	free(x);
+
+	// C = HALFPERM(C, v);
 
 	return C;
 
