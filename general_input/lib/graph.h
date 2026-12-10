@@ -29,7 +29,7 @@ void CSR_init (CSR *csr, int Nodes, int Edges);
 void get_N_and_E(FILE* f, int *N, int *E);
 
 // A: source, returned dest
-CSR* TsqCSR (CSR *A);
+void sort_CSR (CSR *A);
 
 int* SpMV(CSR *A, int *v);
 

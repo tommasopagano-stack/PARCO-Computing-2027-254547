@@ -60,72 +60,79 @@ int* SpMV(CSR *A, int *v) {
 
 }
 
-/*
+
 // Gustanvson's HALFPERM
-CSR* HALFPERM (CSR *A, int *p) {	// A: source
-	
-	CSR *T = (CSR*)malloc(sizeof(T));	// T: ans, A^T
-	T->nnz = A->nnz;
-	T->R = A->R;		// assuming A squared
-	
-	// otherwise needed a forward pass onto A->cols to find the max value: C
-	// initialise T->index to be size C
-	// then again the forward pass onto A->cols to counto how many occurrences of each node as destination
+// from A a CSR and P a permutation matrix it returns AT * PT = (PA)T with column indices automatically sorted
+// CSR A <~> CSC AT then ...
+void sort_CSR (CSR *A) {
+		
+	// as the count array in counting sort this array stores the number of occurrence of each column index of
+	// being nz in A
+	int *col_cnt = (int*)calloc(A->C +1, sizeof(int));	// all initialized to 0
+								// AT->index
 
-	T->index = (int*)malloc( sizeof(int) *(A->R +1) ); 	// still assuming A squared
-
-	for (int i = 0; i < A->nnz; ++i) {
-		T->index[A->cols[i] +1]++;
+	// 1. by default: col_cnt[0] = 0
+	// 2. i can just ++ here
+	for (int j = 0; j < A->nnz; ++j) {
+		col_cnt[A->cols[j] +1]++;
 	}
 
-	T->index[0] = 0;
-	for (int i = 1; i <= T->R; ++i) {
-		T->index[i] += T->index[i -1];
-	}
+	for (int j = 1; j <= A->R; ++j) {
+		col_cnt[j] += col_cnt[j -1];
+	}	
 
-	// now it's only left to pass A->index again and to put every index as a nnz col in T 
-	// for each nnz col it has in A
-
-	// this means:
-	// iterate through A->index: for each i visit it's adj subarray in A->cols
-	// Add as the last element of T->cols i for each adj
 	
-	// ~> keeping an index saying "the last insertion was here" for each subarray in T->cols
-	// 	~> this will be an array of indexes called I
-		
-	T->cols = (int*)malloc(sizeof(int) * T->nnz);
-	T->values = (int*)malloc(sizeof(int) * T->nnz);
+	// now making a temporary AT
+	int dim = (A->R > A->C) ? A->R : A->C;	// because I will be reused later
 
-	int *I = (int*)malloc(sizeof(int) * T->R);	// array of indices, for insertion in T->cols
+	int *I = (int*)malloc(sizeof(int) * dim);		// working AT->index 
+								// can be used as an array of indices
+	int *tmp_cols = (int*)malloc(sizeof(int) * A->nnz);	// AT->cols
+	int *tmp_values = (int*)malloc(sizeof(int) * A->nnz);	// AT->values
 
-	// initially the insertion starts at the starting position of each subarray:
-	// exactly T->index[adj]
-	memcpy(I, T->index, sizeof(int) * T->R);	// dest, source, n Bytes
+	memcpy(I, col_cnt, sizeof(int) * A->C);
 
-	int start, end;
-	// i: destination ind in A->index
-	// j: source ind in A->cols
-	for (int i = 0; i < A->R; ++i) {	// T->C
-
-		start = A->index[i];
-		end = A->index[i +1];
-		
-		int src, pos; 
-		for (int j = start; j < end; ++j) {
+	// transposing A in cols and values
+	for (int i = 0; i < A->R; ++i) {
+		for (int j = A->index[i]; j < A->index[i +1]; ++j) {	// for each nz el
+			int k = A->cols[j];	// get its col index
 			
-			src = A->cols[j];	// columns of A become rows of T (src: source for the dir. edge)
-			// dst = i;		// vice-versa for rows of A (dst: destination for the dir. edge)
-			pos = I[src]++;		// fetching the starting pos of the col of A in T's index
-
-			T->cols[pos] = i;	// effectively putting rows as dest. in T's edges
-
-			T->values[pos] = A->values[j]; 
+			int dest = I[k]++;	// then use it as key to get its pos in tmp_cols
+			tmp_cols[dest] = i;
+			tmp_values[dest] = A->values[j];	// save in the same pos (but in tmp_values)
+								// the corresponding value the pair had in A
 		}
 	}
 
-	return T;
+	// now:
+	// 		{ col_cnt[]
+	// AT CSR =	{ tmp_cols[]
+	// 		{ tmp_values[]
+
+	// ok, then we can repeat the whole process onto AT, copying the result onto A to get it sorted
+	
+	// coicidentally prefixed sum col_cnt[] of AT is A->index, since AT->cols <~> A->index
+	memcpy(I, A->index, sizeof(int) * A->R);	// this was why I needed to be max(A->R, A->C)
+
+	for (int k = 0; k < A->C; ++k) {
+
+		for (int j = col_cnt[k]; j < col_cnt[k +1]; ++j) {	// for each nz el of tmp_cols
+
+			int i = tmp_cols[j];	// get its col index
+			int dest = I[i]++;	// the use it as key to get its pos in A->cols
+
+			// place it back in A
+			A->cols[dest] = k;
+			A->values[dest] = tmp_values[j];
+		}
+	}
+
+	free(col_cnt);
+	free(I);
+	free(tmp_cols);
+	free(tmp_values);
+
 }
-*/
 
 void printCSR(CSR *A) {
 
@@ -252,7 +259,7 @@ CSR* SPGEMM(CSR *A, CSR *B)  {
 	free(xb);
 	free(x);
 
-	// C = HALFPERM(C, v);
+	sort_CSR(C);
 
 	return C;
 
