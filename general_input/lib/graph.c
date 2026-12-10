@@ -202,8 +202,6 @@ CSR* SPGEMM(CSR *A, CSR *B)  {
 	C->values = (int *)malloc(sizeof(int) *ip);
 	C->nnz = ip;
 
-	printf("\nC->nnz : %d\n", C->nnz);
-
 	// since here it works fine
 
 	// here unfortunately xb needs to be reset:
